@@ -6,8 +6,8 @@
 
 | 상태 | 범위 |
 | --- | --- |
-| 구현 완료 | Jupyter 실습 계획, Conda 환경 명세, FastAPI 상태 확인 경로, 정적 웹 화면 |
-| 구현 예정 | WAV 로드·파형 표시·F0 추출, Whisper small 일본어 전사 및 사용자 확인, LLM 문법·표현 피드백, 동일 문장 억양 비교 |
+| 구현 완료 | WAV 로드·파형·F0 분석 및 상대 음높이 정규화, Whisper Small 일본어 전사 실습, Conda 환경 명세, FastAPI 상태 확인 경로, 정적 웹 화면 |
+| 구현 예정 | 사용자 전사 확인 및 수정, LLM 문법·표현 피드백, 동일 문장 억양 비교, 웹 서비스 통합 |
 
 웹 화면은 개발 상태를 보여주며, 백엔드의 `GET /health`는 서버 응답을 확인할 수 있습니다.
 
@@ -22,7 +22,21 @@ conda env create -f environment.yml
 conda activate japanese-speech-coach
 ```
 
-저장소 루트에서 JupyterLab을 시작하고 [첫 실습 노트북](notebooks/01_speech_analysis.ipynb)을 엽니다.
+STT 실습에 필요한 PyTorch와 Transformers를 설치합니다. NVIDIA GPU 및 CUDA 12.1 환경에서 확인한 버전입니다.
+
+```powershell
+python -m pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121
+python -m pip install transformers==4.57.6
+```
+
+GPU를 사용하지 않는 경우 첫 번째 명령의 인덱스 URL을 https://download.pytorch.org/whl/cpu 로 변경할 수 있습니다. 노트북은 CUDA 사용 가능 여부에 따라 장치를 선택합니다.
+
+실습용 일본어 WAV 파일을 `recordings/sample.wav` 위치에 준비합니다. 개인 녹음 파일 및 모델 가중치는 Git에 포함하지 않습니다. Whisper 가중치는 최초 실행 시 Hugging Face에서 다운로드됩니다.
+
+저장소 루트에서 JupyterLab을 시작하고 다음 실습 노트북을 엽니다.
+
+- [01. 음성 기초 분석](notebooks/01_speech_analysis.ipynb): WAV, 파형, F0, 상대 음높이
+- [02. 일본어 음성 인식](notebooks/02_speech_to_text.ipynb): 16 kHz 재샘플링, Whisper 입력 변환, 일본어 전사
 
 ```powershell
 python -m jupyterlab
@@ -44,10 +58,10 @@ python -m http.server 5173 --bind 127.0.0.1 --directory frontend
 3. **문법과 표현 피드백** — 확인된 전사를 LLM에 전달합니다. 문법상 고칠 부분과 맥락에 따라 선택할 수 있는 자연스러운 표현을 구분합니다.
 4. **피치 악센트와 억양 연습** — 같은 문장을 읽은 도쿄 표준어 기준 음성과 비교합니다. 모라와 구절의 경계를 맞추고, 화자별 음높이 차이를 고려해 상대적인 높낮이 변화를 보여줍니다.
 
-Whisper 및 LLM 관련 의존성은 구현 단계에서 추가할 예정입니다.
+현재 Whisper Small 다국어 모델의 일본어 전사를 합성 테스트 음성에서 확인했습니다. 입력 문장 `今日は駅で友達と会いました。`와 저장된 전사 결과가 일치했습니다. 이 단일 샘플은 동작 검증이며 자유 발화 전반의 정확도나 악센트 정확도를 보장하지 않습니다. LLM 관련 의존성은 구현 단계에서 추가할 예정입니다.
 
 ## 데이터와 검증 범위
 
 - 연습에는 직접 녹음한 음성을 로컬 파일로 사용합니다. 타인의 녹음이나 공개 데이터셋을 사용할 때는 이용 조건과 재배포 허용 여부를 확인하고 출처, 버전, 라이선스를 기록합니다.
-- 개인 녹음, 전사본, 모델 가중치, 인증 키는 로컬에 보관합니다. 이 저장소에서 배포하는 음성 데이터셋은 없습니다.
+- 개인 녹음, 개인 전사본, 모델 가중치, 인증 키는 로컬에 보관합니다. 공개 노트북의 음성 및 전사 예시는 합성 테스트 샘플만 사용하며, 별도의 음성 데이터셋은 배포하지 않습니다.
 - F0는 유성 구간의 기본 주파수 추정치입니다. 무성 구간이나 잡음이 있는 구간은 추정이 비거나 튈 수 있습니다. 같은 문장을 여러 기준 녹음과 비교해 정렬과 F0 표시를 검증할 때까지 점수와 발음 오류 판정은 보류합니다.
